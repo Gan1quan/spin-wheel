@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>随机转盘</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#050b16" />
+
+  <!-- 让添加到主屏幕更像原生 App -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="随机转盘">
+
+  <style>
+    :root {
+      --bg: #050b16;
+      --card: rgba(12, 18, 34, 0.96);
+      --border: rgba(255, 255, 255, 0.08);
+      --accent: #ffb347;
+      --accent2: #7dd3ff;
+      --text-main: #ffffff;
+      --text-sub: #aab1c5;
+      --text-mute: #6b7280;
+      --danger: #ff4b6a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at top, #1a2b4b 0, #050b16 55%, #000 100%);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 720px;
+      padding: 20px 16px 32px;
+    }
+
+    header {
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 24px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-sub);
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 22px;
+      padding: 16px 16px 20px;
+      box-shadow:
+        0 18px 40px rgba(0,0,0,0.5),
+        0 0 0 1px var(--border);
+    }
+
+    .card-section { margin-bottom: 14px; }
+    .card-section:last-child { margin-bottom: 0; }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-sub);
+      margin-bottom: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.04);
+      font-size: 11px;
+      color: var(--text-mute);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 90px;
+      resize: vertical;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(3,7,18,0.9);
+      color: var(--text-main);
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    textarea::placeholder {
+      color: var(--text-mute);
+    }
+
+    .options-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn {
+      border-radius: 999px;
+      padding: 8px 12px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(15,23,42,0.9);
+      color: var(--text-main);
+      font-size: 13px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg,#ffb347,#ff6b81);
+      border: none;
+      color: #1f2933;
+      font-weight: 600;
+    }
+    .btn-ghost {
+      background: rgba(255,255,255,0.02);
+    }
+    .btn-danger {
+      border-color: rgba(248,113,113,0.8);
+      color: #fecaca;
+    }
+    .btn:active {
+      transform: scale(0.97);
+      opacity: 0.9;
+    }
+    .btn:disabled {
+      opacity: 0.35;
+    }
+
+    .wheel-area {
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .wheel-wrapper {
+      position: relative;
+      width: 260px;
+      height: 260px;
+    }
+
+    .wheel {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 8px solid rgba(15,23,42,0.95);
+      box-shadow:
+        0 10px 25px rgba(0,0,0,0.6),
+        0 0 0 1px rgba(255,255,255,0.08);
+      background: radial-gradient(circle, #111827 0, #020617 60%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 3s cubic-bezier(0.19, 1, 0.22, 1);
+      overflow: hidden;
+    }
+
+    .wheel-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(15,23,42,0.8) 0, rgba(15,23,42,0.9) 40%);
+      background-image: conic-gradient(#374151 0deg 360deg);
+    }
+
+    .pointer {
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-top: 0;
+      border-bottom: 24px solid #f9fafb;
+      filter: drop-shadow(0 4px 4px rgba(0,0,0,0.4));
+    }
+
+    .center-cap {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%,-50%);
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: radial-gradient(circle,#f9fafb,#d1d5db);
+      box-shadow:
+        0 0 0 4px rgba(15,23,42,0.9),
+        0 10px 20px rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      color: #111827;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    .spin-button {
+      margin-top: 4px;
+      width: 100%;
+      max-width: 260px;
+    }
+
+    .result-text {
+      margin-top: 6px;
+      font-size: 16px;
+      color: var(--text-sub);
+      text-align: center;
+      min-height: 20px;
+    }
+
+    .result-main {
+      font-size: 20px;
+      font-weight: 700;
+      margin-top: 4px;
+      text-align: center;
+    }
+
+    .status-text {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--text-mute);
+      text-align: center;
+      min-height: 16px;
+    }
+
+    .history-list {
+      margin-top: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .history-item {
+      padding: 6px 4px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.06);
+      background: rgba(15,23,42,0.85);
+      margin-bottom: 4px;
+    }
+
+    .history-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .history-name {
+      font-size: 13px;
+      color: var(--text-sub);
+      text-align: left;
+      flex: 1;
+    }
+
+    .history-bpm {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .history-sub {
+      font-size: 11px;
+      color: var(--text-mute);
+      margin-top: 2px;
+      text-align: left;
+    }
+
+    .history-empty {
+      font-size: 12px;
+      color: var(--text-mute);
+    }
+
+    @media (min-width: 720px) {
+      .app-shell { padding-top: 32px; }
+      header h1 { font-size: 26px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <h1>随机转盘</h1>
+      <p>输入候选事项，一键旋转，帮你决定中午吃什么 / 下一步做什么。</p>
+    </header>
+
+    <main class="card">
+      <!-- 选项设置 -->
+      <section class="card-section">
+        <div class="section-title">
+          <span>选项列表</span>
+          <span class="pill">每行一个选项</span>
+        </div>
+        <textarea id="optionsInput" placeholder="例如：&#10牛肉面&#10麻辣香锅&#10寿司&#10沙拉&#10汉堡"></textarea>
+        <div class="options-row">
+          <button class="btn btn-primary" id="applyOptionsBtn">应用选项</button>
+          <button class="btn btn-ghost" id="lunchPresetBtn">午餐预设</button>
+          <button class="btn btn-ghost" id="todoPresetBtn">待办预设</button>
+          <button class="btn btn-danger" id="clearOptionsBtn">清空</button>
+        </div>
+      </section>
+
+      <!-- 转盘 -->
+      <section class="card-section">
+        <div class="section-title">
+          <span>转盘</span>
+          <span class="pill">点击转盘或按钮开始</span>
+        </div>
+
+        <div class="wheel-area">
+          <div class="wheel-wrapper">
+            <div class="pointer"></div>
+            <div class="wheel" id="wheel">
+              <div class="wheel-inner" id="wheelInner"></div>
+            </div>
+            <div class="center-cap">GO</div>
+          </div>
+
+          <button id="spinBtn" class="btn btn-primary spin-button">随机来一次</button>
+
+          <div id="resultLabel" class="result-main"></div>
+          <div id="resultText" class="result-text"></div>
+          <div id="statusText" class="status-text"></div>
+        </div>
+      </section>
+
+      <!-- 历史记录 -->
+      <section class="card-section">
+        <div class="section-title">
+          <span>历史记录</span>
+          <span class="pill">本次打开期间</span>
+        </div>
+        <div id="historyList" class="history-list">
+          <span class="history-empty">暂无记录</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // 默认预设
+    const defaultLunchOptions = [
+      "牛肉面",
+      "麻辣香锅",
+      "寿司",
+      "沙拉",
+      "汉堡",
+      "煎饺",
+      "米线",
+      "沙县小吃",
+      "黄焖鸡",
+      "凉皮"
+    ];
+
+    const defaultTodoOptions = [
+      "写代码 25 分钟",
+      "看一本书 15 分钟",
+      "整理房间",
+      "出门走一走",
+      "喝一杯水 / 咖啡",
+      "回一条消息",
+      "冥想 5 分钟",
+      "学一首新歌 / 新舞",
+      "随便画点什么",
+      "午休"
+    ];
+
+    const COLOR_PALETTE = [
+      "#f97373","#facc15","#4ade80","#2dd4bf","#60a5fa",
+      "#a78bfa","#f472b6","#fb923c","#22c55e","#38bdf8"
+    ];
+
+    const optionsInput = document.getElementById("optionsInput");
+    const applyOptionsBtn = document.getElementById("applyOptionsBtn");
+    const lunchPresetBtn = document.getElementById("lunchPresetBtn");
+    const todoPresetBtn = document.getElementById("todoPresetBtn");
+    const clearOptionsBtn = document.getElementById("clearOptionsBtn");
+
+    const wheel = document.getElementById("wheel");
+    const wheelInner = document.getElementById("wheelInner");
+    const spinBtn = document.getElementById("spinBtn");
+    const resultLabel = document.getElementById("resultLabel");
+    const resultText = document.getElementById("resultText");
+    const statusText = document.getElementById("statusText");
+    const historyList = document.getElementById("historyList");
+
+    let options = [];
+    let totalRotation = 0;
+    let spinning = false;
+    let historyItems = [];
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, c => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      }[c]));
+    }
+
+    function formatTime(date) {
+      const h = String(date.getHours()).padStart(2,"0");
+      const m = String(date.getMinutes()).padStart(2,"0");
+      return h + ":" + m;
+    }
+
+    function renderHistory() {
+      if (!historyItems.length) {
+        historyList.innerHTML = '<span class="history-empty">暂无记录</span>';
+        return;
+      }
+      let html = "";
+      for (let i = 0; i < historyItems.length; i++) {
+        const item = historyItems[i];
+        html +=
+          '<div class="history-item">' +
+            '<div class="history-main">' +
+              '<span class="history-name">' + escapeHtml(item.choice) + "</span>" +
+              '<span class="history-bpm">' + escapeHtml(item.label) + "</span>" +
+            "</div>" +
+            '<div class="history-sub">' + item.timeLabel + "</div>" +
+          "</div>";
+      }
+      historyList.innerHTML = html;
+    }
+
+    function addHistory(choice) {
+      const now = new Date();
+      historyItems.unshift({
+        choice,
+        label: "已抽中",
+        timeLabel: formatTime(now)
+      });
+      if (historyItems.length > 20) historyItems.pop();
+      renderHistory();
+    }
+
+    function updateWheelVisual() {
+      const count = options.length;
+      if (count === 0) {
+        wheelInner.style.backgroundImage = "conic-gradient(#374151 0deg 360deg)";
+        return;
+      }
+      const segment = 100 / count;
+      let stops = [];
+      for (let i = 0; i < count; i++) {
+        const start = i * segment;
+        const end = (i + 1) * segment;
+        const color = COLOR_PALETTE[i % COLOR_PALETTE.length];
+        stops.push(`${color} ${start}% ${end}%`);
+      }
+      wheelInner.style.backgroundImage = "conic-gradient(" + stops.join(",") + ")";
+    }
+
+    function setOptions(newList) {
+      const trimmed = newList
+        .map(x => x.trim())
+        .filter(x => x.length > 0);
+      if (!trimmed.length) {
+        statusText.textContent = "请至少输入两个选项。";
+        return;
+      }
+      options = trimmed;
+      localStorage.setItem("spinOptions", JSON.stringify(options));
+      optionsInput.value = options.join("\n");
+      updateWheelVisual();
+      statusText.textContent = "已更新选项，共 " + options.length + " 个。";
+      resultLabel.textContent = "";
+      resultText.textContent = "";
+    }
+
+    function loadOptionsFromStorage() {
+      try {
+        const saved = localStorage.getItem("spinOptions");
+        if (saved) {
+          const arr = JSON.parse(saved);
+          if (Array.isArray(arr) && arr.length) {
+            options = arr;
+            optionsInput.value = options.join("\n");
+            updateWheelVisual();
+            return;
+          }
+        }
+      } catch (e) {}
+      // 默认午餐预设
+      options = defaultLunchOptions.slice();
+      optionsInput.value = options.join("\n");
+      updateWheelVisual();
+    }
+
+    function spinOnce() {
+      if (spinning) return;
+      if (!options.length) {
+        statusText.textContent = "请先输入并应用选项。";
+        return;
+      }
+      spinning = true;
+      resultLabel.textContent = "";
+      resultText.textContent = "";
+      statusText.textContent = "转盘旋转中……";
+
+      const extra = 720 + Math.random() * 1440; // 2~4 圈
+      totalRotation += extra;
+      wheel.style.transition = "transform 3s cubic-bezier(0.19, 1, 0.22, 1)";
+      wheel.style.transform = `rotate(${totalRotation}deg)`;
+    }
+
+    wheel.addEventListener("transitionend", () => {
+      if (!spinning) return;
+      spinning = false;
+
+      const count = options.length;
+      if (!count) return;
+
+      const normalized = ((totalRotation % 360) + 360) % 360;
+      const segmentDeg = 360 / count;
+      const pointerAngle = 270; // 顶部
+      const effective = (pointerAngle - normalized + 360) % 360;
+      let index = Math.floor(effective / segmentDeg);
+      if (index < 0) index = 0;
+      if (index >= count) index = count - 1;
+
+      const choice = options[index];
+      resultLabel.textContent = "结果：";
+      resultText.textContent = choice;
+      statusText.textContent = "再转一次试试？";
+      addHistory(choice);
+    });
+
+    // 事件绑定
+    applyOptionsBtn.addEventListener("click", () => {
+      const lines = optionsInput.value.split(/\r?\n/);
+      setOptions(lines);
+    });
+
+    lunchPresetBtn.addEventListener("click", () => {
+      setOptions(defaultLunchOptions);
+    });
+
+    todoPresetBtn.addEventListener("click", () => {
+      setOptions(defaultTodoOptions);
+    });
+
+    clearOptionsBtn.addEventListener("click", () => {
+      optionsInput.value = "";
+      options = [];
+      updateWheelVisual();
+      statusText.textContent = "已清空选项。";
+      resultLabel.textContent = "";
+      resultText.textContent = "";
+    });
+
+    spinBtn.addEventListener("click", spinOnce);
+    wheel.addEventListener("click", spinOnce);
+
+    // 初始化
+    loadOptionsFromStorage();
+    renderHistory();
+  </script>
+</body>
+</html>
